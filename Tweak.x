@@ -24,16 +24,6 @@ static const char *const kCustomMachine  = "iPhone18,2";
 
 // =====================================================
 
-static BOOL isSpringBoard(void) {
-    static BOOL result;
-    static dispatch_once_t once;
-    dispatch_once(&once, ^{
-        NSString *bid = [[NSBundle mainBundle] bundleIdentifier];
-        result = [bid isEqualToString:@"com.apple.springboard"];
-    });
-    return result;
-}
-
 // ==================== СТАТУС-БАР =====================
 
 @interface _UIStatusBar : UIView

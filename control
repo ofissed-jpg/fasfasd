@@ -1,6 +1,6 @@
 Package: com.mimi.promaxui
 Name: ProMaxUI
-Version: 1.0.7
+Version: 1.0.8
 Architecture: iphoneos-arm64
 Description: Hides the bottom home bar and tunes status bar offsets for iPhone X on iOS 16 (rootless).
 Maintainer: mimi
