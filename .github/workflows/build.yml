@@ -7,28 +7,21 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install build dependencies
+      - name: Install ldid and Theos
         run: |
-          sudo apt-get update
-          sudo apt-get install -y clang lld git curl dpkg-dev fakeroot perl xz-utils unzip
-
-      - name: Install Theos and iOS SDK
-        run: |
-          git clone --recursive --depth 1 https://github.com/theos/theos.git $HOME/theos
-          mkdir -p $HOME/theos/sdks
-          curl -fsSL https://github.com/theos/sdks/archive/refs/heads/master.tar.gz -o /tmp/sdks.tar.gz
-          tar -xzf /tmp/sdks.tar.gz -C /tmp
-          cp -r /tmp/sdks-master/*.sdk $HOME/theos/sdks/
+          brew install ldid
+          sudo mkdir -p /opt/theos
+          sudo chown -R "$(whoami)" /opt/theos
+          git clone --recursive --depth 1 https://github.com/theos/theos.git /opt/theos
+          echo "THEOS=/opt/theos" >> "$GITHUB_ENV"
 
       - name: Build rootless .deb package
-        env:
-          THEOS: ${{ env.HOME }}/theos
         run: |
           make package FINALPACKAGE=1
 
