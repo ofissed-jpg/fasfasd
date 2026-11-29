@@ -22,15 +22,6 @@ static const BOOL kHideHomeBar = YES;
 static const BOOL        kOverrideModel  = YES;
 static const char *const kCustomMachine  = "iPhone18,2";
 
-// --- Разрешение как на Pro Max (только в сторонних приложениях) ---
-// iPhone 17 Pro Max: 440 x 956 pt, 1320 x 2868 px, scale 3.0
-static const BOOL   kOverrideResolution = YES;
-static const CGFloat kVirtualWidth       = 440.0;
-static const CGFloat kVirtualHeight      = 956.0;
-static const CGFloat kVirtualNativeW     = 1320.0;
-static const CGFloat kVirtualNativeH     = 2868.0;
-static const CGFloat kVirtualScale       = 3.0;
-
 // =====================================================
 
 static BOOL isSpringBoard(void) {
@@ -113,57 +104,6 @@ static void applyTransformIfNeeded(UIView *view, CGFloat dx, CGFloat dy, CGFloat
 
 %hook UIViewController
 - (BOOL)prefersHomeIndicatorAutoHidden { return kHideHomeBar ? YES : %orig; }
-%end
-
-// ============= РАЗРЕШЕНИЕ ЭКРАНА =====================
-// Только для сторонних приложений (не SpringBoard, не системные)
-// Эффект: приложения думают, что экран 414×896 и рендерят больше контента.
-// SpringBoard не затронут — иконки и рабочий стол не ломаются.
-
-%hook UIScreen
-
-- (CGRect)bounds {
-    CGRect orig = %orig;
-    if (!kOverrideResolution || isSpringBoard()) return orig;
-    if (orig.size.height > orig.size.width)
-        return CGRectMake(0, 0, kVirtualWidth, kVirtualHeight);
-    return CGRectMake(0, 0, kVirtualHeight, kVirtualWidth); // landscape
-}
-
-- (CGRect)nativeBounds {
-    CGRect orig = %orig;
-    if (!kOverrideResolution || isSpringBoard()) return orig;
-    if (orig.size.height > orig.size.width)
-        return CGRectMake(0, 0, kVirtualNativeW, kVirtualNativeH);
-    return CGRectMake(0, 0, kVirtualNativeH, kVirtualNativeW);
-}
-
-- (CGFloat)scale {
-    if (!kOverrideResolution || isSpringBoard()) return %orig;
-    return kVirtualScale;
-}
-
-- (CGFloat)nativeScale {
-    if (!kOverrideResolution || isSpringBoard()) return %orig;
-    return kVirtualScale;
-}
-
-%end
-
-// Главное окно — растягиваем на виртуальный размер
-%hook UIWindow
-
-- (void)setFrame:(CGRect)frame {
-    if (!kOverrideResolution || isSpringBoard()) { %orig(frame); return; }
-    if (frame.size.width > 0 && frame.size.height > 0) {
-        if (frame.size.height >= frame.size.width)
-            frame.size = CGSizeMake(kVirtualWidth, kVirtualHeight);
-        else
-            frame.size = CGSizeMake(kVirtualHeight, kVirtualWidth);
-    }
-    %orig(frame);
-}
-
 %end
 
 // ============= ПОДМЕНА МОДЕЛИ ========================
