@@ -23,12 +23,12 @@ static const BOOL        kOverrideModel  = YES;
 static const char *const kCustomMachine  = "iPhone18,2";
 
 // --- Разрешение как на Pro Max (только в сторонних приложениях) ---
-// YES = симулирует XS Max / 11 Pro Max (414 x 896 pt, 1242 x 2688 px)
+// iPhone 17 Pro Max: 440 x 956 pt, 1320 x 2868 px, scale 3.0
 static const BOOL   kOverrideResolution = YES;
-static const CGFloat kVirtualWidth       = 414.0;
-static const CGFloat kVirtualHeight      = 896.0;
-static const CGFloat kVirtualNativeW     = 1242.0;
-static const CGFloat kVirtualNativeH     = 2688.0;
+static const CGFloat kVirtualWidth       = 440.0;
+static const CGFloat kVirtualHeight      = 956.0;
+static const CGFloat kVirtualNativeW     = 1320.0;
+static const CGFloat kVirtualNativeH     = 2868.0;
 static const CGFloat kVirtualScale       = 3.0;
 
 // =====================================================
