@@ -3,6 +3,7 @@
 #import <substrate.h>
 #import <sys/utsname.h>
 #import <sys/sysctl.h>
+#import <string.h>
 
 // --- Настройки сдвигов и масштаба статус-бара ---
 static const CGFloat kLeadingOffsetX  =  4.0;   // сдвиг времени вправо (+) / влево (-)
@@ -61,6 +62,12 @@ static const char *const kCustomMachine = "iPhone18,2";
 %end
 
 // --- Скрытие нижней полоски (Home Indicator) ---
+
+@interface MTLumaDodgePillView : UIView
+@end
+
+@interface SBHomeGrabberView : UIView
+@end
 
 %hook MTLumaDodgePillView
 
