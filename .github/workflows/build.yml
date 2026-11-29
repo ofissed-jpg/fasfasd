@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-latest
@@ -13,9 +16,9 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install ldid and Theos
+      - name: Install ldid, dpkg and Theos
         run: |
-          brew install ldid
+          brew install ldid dpkg
           sudo mkdir -p /opt/theos
           sudo chown -R "$(whoami)" /opt/theos
           git clone --recursive --depth 1 https://github.com/theos/theos.git /opt/theos
@@ -24,6 +27,31 @@ jobs:
       - name: Build rootless .deb package
         run: |
           make package FINALPACKAGE=1
+
+      - name: Publish Sileo APT repo to 'repo' branch
+        run: |
+          mkdir -p /tmp/sileo-repo/debs
+          cp packages/*.deb /tmp/sileo-repo/debs/
+          cd /tmp/sileo-repo
+          dpkg-scanpackages -m debs /dev/null > Packages
+          bzip2 -kf Packages
+          gzip -kf Packages
+          cat << 'EOF' > Release
+          Origin: ProMaxUI Repo
+          Label: ProMaxUI Repo
+          Suite: stable
+          Version: 1.0
+          Codename: ios
+          Architectures: iphoneos-arm64
+          Components: main
+          Description: Personal rootless repo for ProMaxUI
+          EOF
+          git init -b repo
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Update APT repo"
+          git push --force "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" repo
 
       - name: Upload .deb artifact
         uses: actions/upload-artifact@v4

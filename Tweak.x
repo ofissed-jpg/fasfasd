@@ -6,11 +6,11 @@
 #import <string.h>
 
 // --- Настройки сдвигов и масштаба статус-бара ---
-static const CGFloat kLeadingOffsetX  =  4.0;   // сдвиг времени вправо (+) / влево (-)
-static const CGFloat kLeadingOffsetY  =  1.0;   // сдвиг времени вниз (+) / вверх (-)
-static const CGFloat kTrailingOffsetX = -4.0;   // сдвиг иконок/батареи влево (-) / вправо (+)
-static const CGFloat kTrailingOffsetY =  1.0;   // сдвиг иконок/батареи вниз (+) / вверх (-)
-static const CGFloat kStatusBarScale  =  0.94;  // масштаб элементов статус-бара (1.0 = без изменений)
+static const CGFloat kLeadingOffsetX  =  8.0;   // сдвиг времени вправо (+) / влево (-)
+static const CGFloat kLeadingOffsetY  =  2.0;   // сдвиг времени вниз (+) / вверх (-)
+static const CGFloat kTrailingOffsetX = -8.0;   // сдвиг иконок/батареи влево (-) / вправо (+)
+static const CGFloat kTrailingOffsetY =  2.0;   // сдвиг иконок/батареи вниз (+) / вверх (-)
+static const CGFloat kStatusBarScale  =  0.90;  // масштаб элементов статус-бара (1.0 = без изменений)
 static const BOOL    kHideHomeBar     =  YES;   // скрыть нижнюю полоску (Home Indicator)
 
 // --- Подмена идентификатора модели для сторонних приложений ---
