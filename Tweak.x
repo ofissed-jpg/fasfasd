@@ -26,45 +26,48 @@ static const char *const kCustomMachine = "iPhone18,2";
 @property (nonatomic, readonly) NSDictionary<NSString *, _UIStatusBarRegion *> *regions;
 @end
 
+static void applyTransformIfNeeded(UIView *view, CGFloat dx, CGFloat dy, CGFloat scale) {
+    if (![view isKindOfClass:[UIView class]]) {
+        return;
+    }
+    CGAffineTransform t = CGAffineTransformMakeTranslation(dx, dy);
+    CGAffineTransform target = CGAffineTransformScale(t, scale, scale);
+    if (!CGAffineTransformEqualToTransform(view.transform, target)) {
+        view.transform = target;
+    }
+}
+
 %hook _UIStatusBar
 
-- (void)layoutSubviews {
+- (void)didMoveToWindow {
     %orig;
-
-    @try {
-        if (![self respondsToSelector:@selector(regions)]) {
+    if (!self.window) {
+        return;
+    }
+    __weak typeof(self) weakSelf = self;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf || ![strongSelf respondsToSelector:@selector(regions)]) {
             return;
         }
-
-        NSDictionary *regions = self.regions;
+        NSDictionary *regions = strongSelf.regions;
         if (![regions isKindOfClass:[NSDictionary class]]) {
             return;
         }
-
         _UIStatusBarRegion *leading = regions[@"leading"];
         if (leading && [leading respondsToSelector:@selector(contentView)]) {
-            UIView *view = leading.contentView;
-            if ([view isKindOfClass:[UIView class]]) {
-                CGAffineTransform t = CGAffineTransformMakeTranslation(kLeadingOffsetX, kLeadingOffsetY);
-                view.transform = CGAffineTransformScale(t, kStatusBarScale, kStatusBarScale);
-            }
+            applyTransformIfNeeded(leading.contentView, kLeadingOffsetX, kLeadingOffsetY, kStatusBarScale);
         }
-
         _UIStatusBarRegion *trailing = regions[@"trailing"];
         if (trailing && [trailing respondsToSelector:@selector(contentView)]) {
-            UIView *view = trailing.contentView;
-            if ([view isKindOfClass:[UIView class]]) {
-                CGAffineTransform t = CGAffineTransformMakeTranslation(kTrailingOffsetX, kTrailingOffsetY);
-                view.transform = CGAffineTransformScale(t, kStatusBarScale, kStatusBarScale);
-            }
+            applyTransformIfNeeded(trailing.contentView, kTrailingOffsetX, kTrailingOffsetY, kStatusBarScale);
         }
-    } @catch (NSException *exception) {
-    }
+    });
 }
 
 %end
 
-// --- Скрытие нижней полоски (Home Indicator) ---
+// --- Скрытие нижней полоски (Home Indicator) через alpha = 0 ---
 
 @interface MTLumaDodgePillView : UIView
 @end
@@ -77,13 +80,8 @@ static const char *const kCustomMachine = "iPhone18,2";
 - (void)didMoveToWindow {
     %orig;
     if (kHideHomeBar) {
-        self.hidden = YES;
         self.alpha = 0.0;
     }
-}
-
-- (void)setHidden:(BOOL)hidden {
-    %orig(kHideHomeBar ? YES : hidden);
 }
 
 - (void)setAlpha:(CGFloat)alpha {
@@ -97,13 +95,8 @@ static const char *const kCustomMachine = "iPhone18,2";
 - (void)didMoveToWindow {
     %orig;
     if (kHideHomeBar) {
-        self.hidden = YES;
         self.alpha = 0.0;
     }
-}
-
-- (void)setHidden:(BOOL)hidden {
-    %orig(kHideHomeBar ? YES : hidden);
 }
 
 - (void)setAlpha:(CGFloat)alpha {
