@@ -92,10 +92,6 @@ static void applyTransformIfNeeded(UIView *view, CGFloat dx, CGFloat dy, CGFloat
 - (void)setAlpha:(CGFloat)a { %orig(kHideHomeBar ? 0.0 : a); }
 %end
 
-%hook UIViewController
-- (BOOL)prefersHomeIndicatorAutoHidden { return kHideHomeBar ? YES : %orig; }
-%end
-
 // ============= ПОДМЕНА МОДЕЛИ ========================
 
 static int (*orig_uname)(struct utsname *name);
