@@ -18,12 +18,8 @@ static const BOOL    kHideHomeBar     =  YES;   // скрыть нижнюю п�
 static const BOOL        kOverrideModel = YES;
 static const char *const kCustomMachine = "iPhone18,2";
 
-@interface _UIStatusBarRegion : NSObject
-@property (nonatomic, readonly) UIView *contentView;
-@end
-
 @interface _UIStatusBar : UIView
-@property (nonatomic, readonly) NSDictionary<NSString *, _UIStatusBarRegion *> *regions;
+@property (nonatomic, readonly) UIView *foregroundView;
 @end
 
 static void applyTransformIfNeeded(UIView *view, CGFloat dx, CGFloat dy, CGFloat scale) {
@@ -39,28 +35,47 @@ static void applyTransformIfNeeded(UIView *view, CGFloat dx, CGFloat dy, CGFloat
 
 %hook _UIStatusBar
 
-- (void)didMoveToWindow {
+- (void)layoutSubviews {
     %orig;
-    if (!self.window) {
-        return;
-    }
+
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
-        __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (!strongSelf || ![strongSelf respondsToSelector:@selector(regions)]) {
-            return;
-        }
-        NSDictionary *regions = strongSelf.regions;
-        if (![regions isKindOfClass:[NSDictionary class]]) {
-            return;
-        }
-        _UIStatusBarRegion *leading = regions[@"leading"];
-        if (leading && [leading respondsToSelector:@selector(contentView)]) {
-            applyTransformIfNeeded(leading.contentView, kLeadingOffsetX, kLeadingOffsetY, kStatusBarScale);
-        }
-        _UIStatusBarRegion *trailing = regions[@"trailing"];
-        if (trailing && [trailing respondsToSelector:@selector(contentView)]) {
-            applyTransformIfNeeded(trailing.contentView, kTrailingOffsetX, kTrailingOffsetY, kStatusBarScale);
+        @try {
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if (!strongSelf || !strongSelf.window) {
+                return;
+            }
+
+            UIView *container = strongSelf;
+            if ([strongSelf respondsToSelector:@selector(foregroundView)]) {
+                UIView *fg = strongSelf.foregroundView;
+                if ([fg isKindOfClass:[UIView class]]) {
+                    container = fg;
+                }
+            }
+
+            CGFloat midX = CGRectGetMidX(strongSelf.bounds);
+            CGFloat maxWidth = CGRectGetWidth(strongSelf.bounds) * 0.48;
+            if (midX <= 0.0) {
+                return;
+            }
+
+            for (UIView *sub in container.subviews) {
+                if (![sub isKindOfClass:[UIView class]]) {
+                    continue;
+                }
+                CGRect frame = sub.frame;
+                if (frame.size.width <= 0.0 || frame.size.width > maxWidth) {
+                    continue;
+                }
+                CGFloat subMidX = CGRectGetMidX(frame);
+                if (subMidX < midX) {
+                    applyTransformIfNeeded(sub, kLeadingOffsetX, kLeadingOffsetY, kStatusBarScale);
+                } else if (subMidX > midX) {
+                    applyTransformIfNeeded(sub, kTrailingOffsetX, kTrailingOffsetY, kStatusBarScale);
+                }
+            }
+        } @catch (NSException *exception) {
         }
     });
 }
