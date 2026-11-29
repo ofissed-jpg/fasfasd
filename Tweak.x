@@ -31,31 +31,34 @@ static const char *const kCustomMachine = "iPhone18,2";
 - (void)layoutSubviews {
     %orig;
 
-    if (![self respondsToSelector:@selector(regions)]) {
-        return;
-    }
-
-    NSDictionary *regions = self.regions;
-    if (![regions isKindOfClass:[NSDictionary class]]) {
-        return;
-    }
-
-    _UIStatusBarRegion *leading = regions[@"leading"];
-    if (leading && [leading respondsToSelector:@selector(contentView)]) {
-        UIView *view = leading.contentView;
-        if (view) {
-            CGAffineTransform t = CGAffineTransformMakeTranslation(kLeadingOffsetX, kLeadingOffsetY);
-            view.transform = CGAffineTransformScale(t, kStatusBarScale, kStatusBarScale);
+    @try {
+        if (![self respondsToSelector:@selector(regions)]) {
+            return;
         }
-    }
 
-    _UIStatusBarRegion *trailing = regions[@"trailing"];
-    if (trailing && [trailing respondsToSelector:@selector(contentView)]) {
-        UIView *view = trailing.contentView;
-        if (view) {
-            CGAffineTransform t = CGAffineTransformMakeTranslation(kTrailingOffsetX, kTrailingOffsetY);
-            view.transform = CGAffineTransformScale(t, kStatusBarScale, kStatusBarScale);
+        NSDictionary *regions = self.regions;
+        if (![regions isKindOfClass:[NSDictionary class]]) {
+            return;
         }
+
+        _UIStatusBarRegion *leading = regions[@"leading"];
+        if (leading && [leading respondsToSelector:@selector(contentView)]) {
+            UIView *view = leading.contentView;
+            if ([view isKindOfClass:[UIView class]]) {
+                CGAffineTransform t = CGAffineTransformMakeTranslation(kLeadingOffsetX, kLeadingOffsetY);
+                view.transform = CGAffineTransformScale(t, kStatusBarScale, kStatusBarScale);
+            }
+        }
+
+        _UIStatusBarRegion *trailing = regions[@"trailing"];
+        if (trailing && [trailing respondsToSelector:@selector(contentView)]) {
+            UIView *view = trailing.contentView;
+            if ([view isKindOfClass:[UIView class]]) {
+                CGAffineTransform t = CGAffineTransformMakeTranslation(kTrailingOffsetX, kTrailingOffsetY);
+                view.transform = CGAffineTransformScale(t, kStatusBarScale, kStatusBarScale);
+            }
+        }
+    } @catch (NSException *exception) {
     }
 }
 
