@@ -6,11 +6,11 @@ INSTALL_TARGET_PROCESSES = SpringBoard Preferences
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = ModelSpoofer
+TWEAK_NAME = ProMaxUI
 
-ModelSpoofer_FILES = Tweak.xm
-ModelSpoofer_FRAMEWORKS = UIKit Foundation CoreFoundation
-ModelSpoofer_CFLAGS = -fobjc-arc
+ProMaxUI_FILES = Tweak.xm
+ProMaxUI_FRAMEWORKS = UIKit Foundation CoreFoundation
+ProMaxUI_CFLAGS = -fobjc-arc
 
 SUBPROJECTS += modelspooferprefs
 

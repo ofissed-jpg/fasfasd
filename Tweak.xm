@@ -39,7 +39,6 @@ static void loadPrefs(void) {
     gVersion = (v.length && ![v isEqualToString:@"real"]) ? v : nil;
 }
 
-// --- sysctlbyname (только hw.machine, только в сторонних приложениях) ---
 static int (*orig_sctl)(const char *, void *, size_t *, void *, size_t);
 static int hook_sctl(const char *n, void *o, size_t *ol, void *nw, size_t nl) {
     if (gEnabled && !gIsSettings && n && gMachine && !strcmp(n, "hw.machine")) {
@@ -52,7 +51,6 @@ static int hook_sctl(const char *n, void *o, size_t *ol, void *nw, size_t nl) {
     return orig_sctl(n, o, ol, nw, nl);
 }
 
-// --- uname (только machine) ---
 static int (*orig_uname)(struct utsname *);
 static int hook_uname(struct utsname *u) {
     int r = orig_uname(u);
@@ -61,13 +59,11 @@ static int hook_uname(struct utsname *u) {
     return r;
 }
 
-// --- MobileGestalt ---
 static CFTypeRef (*orig_MG)(CFStringRef);
 static BOOL keyIs(CFStringRef k, CFStringRef s) { return CFStringCompare(k, s, 0) == kCFCompareEqualTo; }
 static CFTypeRef hook_MG(CFStringRef key) {
     if (!orig_MG) return NULL;
     if (!key || !gEnabled || !gMachine) return orig_MG(key);
-    // Название модели (Настройки -> Об устройстве)
     if (gName && (keyIs(key, CFSTR("marketing-name")) ||
                   keyIs(key, CFSTR("ArtworkDeviceProductDescription")) ||
                   keyIs(key, CFSTR("MarketingProductName"))))
@@ -81,7 +77,6 @@ static CFTypeRef hook_MG(CFStringRef key) {
     return orig_MG(key);
 }
 
-// --- Только версия, и только если выбрана в настройках ---
 %hook UIDevice
 - (NSString *)systemVersion { return (gEnabled && gVersion && !gIsSettings) ? gVersion : %orig; }
 %end
@@ -100,11 +95,11 @@ static CFTypeRef hook_MG(CFStringRef key) {
 %ctor {
     NSString *path = NSBundle.mainBundle.executablePath ?: @"";
     NSString *bid  = NSBundle.mainBundle.bundleIdentifier ?: @"";
-    if ([path containsString:@".appex"]) return;                  // клавиатуры, виджеты, расширения
+    if ([path containsString:@".appex"]) return;
     gIsSettings = [bid isEqualToString:@"com.apple.Preferences"];
     BOOL system = [path hasPrefix:@"/System"] || [path hasPrefix:@"/usr"] || [path hasPrefix:@"/Applications"]
                || [bid hasPrefix:@"com.apple."];
-    if (system && !gIsSettings) return;                           // системщину не трогаем
+    if (system && !gIsSettings) return;
 
     loadPrefs();
     int tok; notify_register_dispatch(kNotif, &tok, dispatch_get_main_queue(), ^(int t){ loadPrefs(); });
