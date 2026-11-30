@@ -181,6 +181,37 @@ static CFTypeRef hook_MG(CFStringRef key, void *a, void *b) {
 }
 %end
 
+@interface PSSpecifier : NSObject
+- (id)performGetter;
+@end
+
+%group SettingsHooks
+%hook PSSpecifier
+- (id)performGetter {
+    id r = %orig;
+    if (gEnabled && [r isKindOfClass:[NSString class]] && [(NSString *)r hasPrefix:@"iPhone"]) {
+        int ct = -1;
+        NSString *nameStr = nil, *idStr = nil;
+        @try {
+            ct = [[self valueForKey:@"cellType"] intValue];
+            nameStr = [self valueForKey:@"name"];
+            idStr = [self valueForKey:@"identifier"];
+        } @catch (__unused id ex) {}
+        char key[200];
+        snprintf(key, sizeof(key), "PS|%s|%s|%d", nameStr.UTF8String ?: "?", ((NSString *)r).UTF8String, ct);
+        if (!seenBefore(key))
+            logLine("PSSpecifier getter: name=%s id=%s cellType=%d value=%s", nameStr.UTF8String ?: "?", idStr.UTF8String ?: "?", ct, ((NSString *)r).UTF8String);
+        const char *nm = gName;
+        NSString *rs = r;
+        // Строка "Название модели" в Об этом устройстве: ячейка "заголовок-значение", значение вида "iPhone ..."
+        if (nm && ct == 4 && ![rs containsString:@"'"] && ![rs containsString:@"\u2019"])
+            return @(nm);
+    }
+    return r;
+}
+%end
+%end
+
 %ctor {
     NSString *path = NSBundle.mainBundle.executablePath ?: @"";
     NSString *bid  = NSBundle.mainBundle.bundleIdentifier ?: @"";
@@ -204,4 +235,5 @@ static CFTypeRef hook_MG(CFStringRef key, void *a, void *b) {
     if (fn) MSHookFunction(fn, (void *)hook_MG, (void **)&orig_MG);
     logLine("[%s] MGCopyAnswerWithError hook: %s", bid.UTF8String ?: "?", fn ? "installed" : "NOT FOUND");
     %init;
+    if (gIsSettings) { %init(SettingsHooks); }
 }
