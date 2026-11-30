@@ -7,8 +7,8 @@ include $(THEOS)/makefiles/common.mk
 BUNDLE_NAME = modelspooferprefs
 modelspooferprefs_FILES = RootListController.m
 modelspooferprefs_FRAMEWORKS = UIKit
-modelspooferprefs_PRIVATE_FRAMEWORKS = Preferences
 modelspooferprefs_INSTALL_PATH = /Library/PreferenceBundles
 modelspooferprefs_CFLAGS = -fobjc-arc
+modelspooferprefs_LDFLAGS = -undefined dynamic_lookup
 
 include $(THEOS_MAKE_PATH)/bundle.mk
