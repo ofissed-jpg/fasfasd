@@ -5,8 +5,8 @@
 #import <dlfcn.h>
 #import <notify.h>
 
-#define kDomain @"com.yourname.modelspoofer"
-#define kNotif  "com.yourname.modelspoofer/reload"
+#define kDomain @"com.mimi.modelspoofer"
+#define kNotif  "com.mimi.modelspoofer/reload"
 
 typedef struct { const char *ident; const char *name; } Model;
 static const Model kModels[] = {
