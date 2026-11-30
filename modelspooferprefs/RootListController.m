@@ -45,8 +45,7 @@
     [model setProperty:kDomain forKey:@"defaults"];
     [model setProperty:@"model" forKey:@"key"];
     [model setProperty:@"iPhone18,2" forKey:@"default"];
-    [model setProperty:titles forKey:@"validTitles"];
-    [model setProperty:values forKey:@"validValues"];
+    [model performSelector:@selector(setValues:titles:) withObject:values withObject:titles];
     [model setProperty:kNotifStr forKey:@"PostNotification"];
     [specs addObject:model];
 
@@ -57,8 +56,9 @@
     [ver setProperty:kDomain forKey:@"defaults"];
     [ver setProperty:@"iosVersion" forKey:@"key"];
     [ver setProperty:@"real" forKey:@"default"];
-    [ver setProperty:@[@"Реальная",@"15.8",@"16.7",@"17.7",@"18.0",@"18.6",@"19.1",@"26.0"] forKey:@"validTitles"];
-    [ver setProperty:@[@"real",@"15.8",@"16.7",@"17.7",@"18.0",@"18.6",@"19.1",@"26.0"] forKey:@"validValues"];
+    [ver performSelector:@selector(setValues:titles:)
+              withObject:@[@"real",@"15.8",@"16.7",@"17.7",@"18.0",@"18.6",@"19.1",@"26.0"]
+              withObject:@[@"Реальная",@"15.8",@"16.7",@"17.7",@"18.0",@"18.6",@"19.1",@"26.0"]];
     [ver setProperty:kNotifStr forKey:@"PostNotification"];
     [specs addObject:ver];
 
