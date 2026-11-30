@@ -5,6 +5,8 @@
 #import <dlfcn.h>
 #import <notify.h>
 #import <stdio.h>
+#import <stdarg.h>
+#import <os/lock.h>
 
 #define kDomain @"com.mimi.modelspoofer"
 #define kNotif  "com.mimi.modelspoofer/reload"
@@ -33,7 +35,63 @@ static const char * volatile gMachine = NULL;
 static const char * volatile gName    = NULL;
 static const char * volatile gVersion = NULL;
 
-static NSString *prefString(NSString *key) {
+
+// ---------- диагностика (лог в файл) ----------
+static const char *kLogPaths[] = {
+    "/var/jb/var/mobile/modelspoofer_log.txt",
+    "/var/tmp/modelspoofer_log.txt",
+    "/var/jb/tmp/modelspoofer_log.txt",
+};
+static void logLine(const char *fmt, ...) {
+    for (size_t i = 0; i < sizeof(kLogPaths)/sizeof(kLogPaths[0]); i++) {
+        FILE *f = fopen(kLogPaths[i], "a");
+        if (!f) continue;
+        va_list ap; va_start(ap, fmt); vfprintf(f, fmt, ap); va_end(ap);
+        fputc('\n', f); fclose(f);
+    }
+}
+static os_unfair_lock gLogLock = OS_UNFAIR_LOCK_INIT;
+static char gSeen[300][80];
+static int gSeenN = 0;
+static BOOL seenBefore(const char *k) {
+    BOOL found = NO;
+    os_unfair_lock_lock(&gLogLock);
+    for (int i = 0; i < gSeenN; i++) if (!strcmp(gSeen[i], k)) { found = YES; break; }
+    if (!found && gSeenN < 300) strlcpy(gSeen[gSeenN++], k, 80);
+    os_unfair_lock_unlock(&gLogLock);
+    return found;
+}
+static void logModelValue(CFStringRef key, CFStringRef val) {
+    if (CFStringFind(val, CFSTR("iPhone"), 0).location == kCFNotFound) return;
+    char kb[80], vb[120];
+    if (!CFStringGetCString(key, kb, sizeof(kb), kCFStringEncodingUTF8)) return;
+    if (!CFStringGetCString(val, vb, sizeof(vb), kCFStringEncodingUTF8)) return;
+    if (seenBefore(kb)) return;
+    logLine("MG key with iPhone value: %s = %s", kb, vb);
+}
+
+// ---------- чтение настроек ----------
+static NSDictionary *readPlist(void) {
+    NSArray *paths = @[
+        @"/var/jb/var/mobile/Library/Preferences/com.mimi.modelspoofer.plist",
+        @"/var/mobile/Library/Preferences/com.mimi.modelspoofer.plist",
+    ];
+    for (NSString *p in paths) {
+        NSDictionary *d = [NSDictionary dictionaryWithContentsOfFile:p];
+        if (d) return d;
+    }
+    return nil;
+}
+static id prefObject(NSDictionary *plist, NSString *key) {
+    id fromFile = plist[key];
+    id fromCF = nil;
+    CFPropertyListRef cf = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kDomain);
+    if (cf) fromCF = CFBridgingRelease(cf);
+    // В Настройках свежее значение в CFPreferences, в приложениях (песочница) — в файле
+    return gIsSettings ? (fromCF ?: fromFile) : (fromFile ?: fromCF);
+}
+
+static NSString *prefString_unused(NSString *key) {
     CFPropertyListRef v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kDomain);
     NSString *s = nil;
     if (v && CFGetTypeID(v) == CFStringGetTypeID()) s = [(__bridge NSString *)v copy];
@@ -44,24 +102,24 @@ static NSString *prefString(NSString *key) {
 static void loadPrefs(void) {
     @autoreleasepool {
         CFPreferencesAppSynchronize((__bridge CFStringRef)kDomain);
+        NSDictionary *plist = readPlist();
 
-        BOOL en = YES;
-        CFPropertyListRef e = CFPreferencesCopyAppValue(CFSTR("enabled"), (__bridge CFStringRef)kDomain);
-        if (e) {
-            if (CFGetTypeID(e) == CFBooleanGetTypeID()) en = CFBooleanGetValue((CFBooleanRef)e);
-            CFRelease(e);
-        }
+        id e = prefObject(plist, @"enabled");
+        BOOL en = [e isKindOfClass:[NSNumber class]] ? [e boolValue] : YES;
 
-        NSString *model = prefString(@"model") ?: @"iPhone18,2";
+        id mo = prefObject(plist, @"model");
+        NSString *model = [mo isKindOfClass:[NSString class]] ? mo : @"iPhone18,2";
         const char *m = strdup(model.UTF8String);
         const char *nm = NULL;
         for (size_t i = 0; i < kModelCount; i++)
             if (!strcmp(kModels[i].ident, m)) { nm = strdup(kModels[i].name); break; }
 
-        NSString *ver = prefString(@"iosVersion");
+        id vo = prefObject(plist, @"iosVersion");
+        NSString *ver = [vo isKindOfClass:[NSString class]] ? vo : nil;
         const char *vv = (ver.length && ![ver isEqualToString:@"real"]) ? strdup(ver.UTF8String) : NULL;
 
         gMachine = m; gName = nm; gVersion = vv; gEnabled = en;
+        logLine("[%s] loadPrefs: model=%s plistRead=%d enabled=%d", NSBundle.mainBundle.bundleIdentifier.UTF8String ?: "?", m, plist ? 1 : 0, en);
     }
 }
 
@@ -105,7 +163,9 @@ static CFTypeRef hook_MG(CFStringRef key, void *a, void *b) {
         if (ver && keyIs(key, CFSTR("ProductVersion")))
             return CFStringCreateWithCString(kCFAllocatorDefault, ver, kCFStringEncodingUTF8);
     }
-    return orig_MG(key, a, b);
+    CFTypeRef r = orig_MG(key, a, b);
+    if (gIsSettings && r && CFGetTypeID(r) == CFStringGetTypeID()) logModelValue(key, (CFStringRef)r);
+    return r;
 }
 
 %hook UIDevice
@@ -150,5 +210,6 @@ static CFTypeRef hook_MG(CFStringRef key, void *a, void *b) {
     void *mg = dlopen("/usr/lib/libMobileGestalt.dylib", RTLD_NOW);
     void *fn = mg ? dlsym(mg, "MGCopyAnswerWithError") : NULL;
     if (fn) MSHookFunction(fn, (void *)hook_MG, (void **)&orig_MG);
+    logLine("[%s] MGCopyAnswerWithError hook: %s", bid.UTF8String ?: "?", fn ? "installed" : "NOT FOUND");
     %init;
 }
