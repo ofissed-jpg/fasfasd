@@ -1,133 +1,72 @@
 // C:\Users\krasava\.gemini\antigravity\scratch\ProMaxUI\Tweak.x
+// ModelSpoofer — спуфит модель под iPhone 15 Pro Max везде
 #import <UIKit/UIKit.h>
 #import <substrate.h>
 #import <sys/utsname.h>
 #import <sys/sysctl.h>
 #import <string.h>
+#import <CoreFoundation/CoreFoundation.h>
 
-// ===================== НАСТРОЙКИ =====================
+// iPhone 15 Pro Max = iPhone16,2
+static const char *const kMachine    = "iPhone16,2";
+static NSString *const   kMarketName = @"iPhone 15 Pro Max";
 
-// --- Статус-бар ---
-static const CGFloat kLeadingOffsetX  =  8.0;
-static const CGFloat kLeadingOffsetY  =  2.0;
-static const CGFloat kTrailingOffsetX = -8.0;
-static const CGFloat kTrailingOffsetY =  2.0;
-static const CGFloat kStatusBarScale  =  0.90;
-
-// --- Нижняя полоска ---
-static const BOOL kHideHomeBar = YES;
-
-// --- Подмена модели (только в сторонних приложениях) ---
-// "iPhone18,2" = iPhone 17 Pro Max
-static const BOOL        kOverrideModel  = YES;
-static const char *const kCustomMachine  = "iPhone18,2";
-
-// =====================================================
-
-// ==================== СТАТУС-БАР =====================
-
-@interface _UIStatusBar : UIView
-@property (nonatomic, readonly) UIView *foregroundView;
-@end
-
-static void applyTransformIfNeeded(UIView *view, CGFloat dx, CGFloat dy, CGFloat scale) {
-    if (![view isKindOfClass:[UIView class]]) return;
-    CGAffineTransform t = CGAffineTransformMakeTranslation(dx, dy);
-    CGAffineTransform target = CGAffineTransformScale(t, scale, scale);
-    if (!CGAffineTransformEqualToTransform(view.transform, target)) {
-        view.transform = target;
-    }
-}
-
-%hook _UIStatusBar
-
-- (void)layoutSubviews {
-    %orig;
-    __weak typeof(self) weakSelf = self;
-    dispatch_async(dispatch_get_main_queue(), ^{
-        @try {
-            __strong typeof(weakSelf) strongSelf = weakSelf;
-            if (!strongSelf || !strongSelf.window) return;
-
-            UIView *container = strongSelf;
-            if ([strongSelf respondsToSelector:@selector(foregroundView)]) {
-                UIView *fg = strongSelf.foregroundView;
-                if ([fg isKindOfClass:[UIView class]]) container = fg;
-            }
-
-            CGFloat midX    = CGRectGetMidX(strongSelf.bounds);
-            CGFloat maxWidth = CGRectGetWidth(strongSelf.bounds) * 0.48;
-            if (midX <= 0.0) return;
-
-            for (UIView *sub in container.subviews) {
-                if (![sub isKindOfClass:[UIView class]]) continue;
-                CGRect frame = sub.frame;
-                if (frame.size.width <= 0.0 || frame.size.width > maxWidth) continue;
-                CGFloat subMidX = CGRectGetMidX(frame);
-                if (subMidX < midX)
-                    applyTransformIfNeeded(sub, kLeadingOffsetX,  kLeadingOffsetY,  kStatusBarScale);
-                else if (subMidX > midX)
-                    applyTransformIfNeeded(sub, kTrailingOffsetX, kTrailingOffsetY, kStatusBarScale);
-            }
-        } @catch (NSException *e) {}
-    });
-}
-
-%end
-
-// ============= НИЖНЯЯ ПОЛОСКА ========================
-
-@interface MTLumaDodgePillView : UIView
-@end
-@interface SBHomeGrabberView : UIView
-@end
-
-%hook MTLumaDodgePillView
-- (void)didMoveToWindow { %orig; if (kHideHomeBar) self.alpha = 0.0; }
-- (void)setAlpha:(CGFloat)a { %orig(kHideHomeBar ? 0.0 : a); }
-%end
-
-%hook SBHomeGrabberView
-- (void)didMoveToWindow { %orig; if (kHideHomeBar) self.alpha = 0.0; }
-- (void)setAlpha:(CGFloat)a { %orig(kHideHomeBar ? 0.0 : a); }
-%end
-
-%hook UIViewController
-- (BOOL)prefersHomeIndicatorAutoHidden { return kHideHomeBar ? YES : %orig; }
-%end
-
-// ============= ПОДМЕНА МОДЕЛИ ========================
-
-static int (*orig_uname)(struct utsname *name);
-static int hook_uname(struct utsname *name) {
-    int ret = orig_uname(name);
-    if (ret == 0 && name)
-        strlcpy(name->machine, kCustomMachine, sizeof(name->machine));
-    return ret;
-}
-
-static int (*orig_sysctlbyname)(const char *name, void *oldp, size_t *oldlenp, void *newp, size_t newlen);
-static int hook_sysctlbyname(const char *name, void *oldp, size_t *oldlenp, void *newp, size_t newlen) {
-    if (name && (strcmp(name, "hw.machine") == 0 || strcmp(name, "hw.product") == 0)) {
-        size_t len = strlen(kCustomMachine) + 1;
-        if (oldlenp) {
-            if (!oldp) { *oldlenp = len; return 0; }
-            if (*oldlenp >= len) { memcpy(oldp, kCustomMachine, len); *oldlenp = len; return 0; }
+// --- sysctlbyname (hw.machine, hw.product) ---
+static int (*orig_sctl)(const char *n, void *o, size_t *ol, void *nw, size_t nl);
+static int hook_sctl(const char *n, void *o, size_t *ol, void *nw, size_t nl) {
+    if (n && (strcmp(n,"hw.machine")==0 || strcmp(n,"hw.product")==0)) {
+        size_t l = strlen(kMachine)+1;
+        if (ol) {
+            if (!o) { *ol=l; return 0; }
+            if (*ol>=l) { memcpy(o,kMachine,l); *ol=l; return 0; }
         }
     }
-    return orig_sysctlbyname(name, oldp, oldlenp, newp, newlen);
+    return orig_sctl(n,o,ol,nw,nl);
 }
 
-%ctor {
-    NSString *bundleID = [[NSBundle mainBundle] bundleIdentifier];
-    BOOL isApple = !bundleID || [bundleID hasPrefix:@"com.apple."];
+// --- uname ---
+static int (*orig_uname)(struct utsname *u);
+static int hook_uname(struct utsname *u) {
+    int r = orig_uname(u);
+    if (r==0 && u) strlcpy(u->machine, kMachine, sizeof(u->machine));
+    return r;
+}
 
-    if (kOverrideModel && !isApple) {
-        MSHookFunction((void *)uname,          (void *)hook_uname,          (void **)&orig_uname);
-        MSHookFunction((void *)sysctlbyname,   (void *)hook_sysctlbyname,   (void **)&orig_sysctlbyname);
+// --- MobileGestalt (MGCopyAnswer) для Settings и системы ---
+// Перехватываем ключи ProductType и MarketingProductName
+typedef CFTypeRef (*MGCopyAnswerFn)(CFStringRef key);
+static MGCopyAnswerFn orig_MGCopyAnswer = NULL;
+static CFTypeRef hook_MGCopyAnswer(CFStringRef key) {
+    if (!key) return orig_MGCopyAnswer(key);
+    if (CFStringCompare(key, CFSTR("ProductType"), 0) == kCFCompareEqualTo ||
+        CFStringCompare(key, CFSTR("ArtworkDeviceProductDescription"), 0) == kCFCompareEqualTo) {
+        return CFStringCreateWithCString(kCFAllocatorDefault, kMachine, kCFStringEncodingUTF8);
+    }
+    if (CFStringCompare(key, CFSTR("MarketingProductName"), 0) == kCFCompareEqualTo ||
+        CFStringCompare(key, CFSTR("marketing-name"), 0) == kCFCompareEqualTo) {
+        return (CFTypeRef)CFBridgingRetain(kMarketName);
+    }
+    return orig_MGCopyAnswer(key);
+}
+
+// --- UIDevice (модель в Settings → Основные → Об этом устройстве) ---
+%hook UIDevice
+- (NSString *)model          { return @"iPhone"; }
+- (NSString *)localizedModel { return @"iPhone"; }
+%end
+
+%ctor {
+    // sysctlbyname и uname — во всех процессах
+    MSHookFunction((void*)sysctlbyname, (void*)hook_sctl,  (void**)&orig_sctl);
+    MSHookFunction((void*)uname,        (void*)hook_uname, (void**)&orig_uname);
+
+    // MGCopyAnswer — грузим библиотеку и хукаем
+    void *mg = dlopen("/usr/lib/libMobileGestalt.dylib", RTLD_NOLOAD | RTLD_NOW);
+    if (!mg) mg = dlopen("/usr/lib/libMobileGestalt.dylib", RTLD_NOW);
+    if (mg) {
+        void *fn = dlsym(mg, "MGCopyAnswer");
+        if (fn) MSHookFunction(fn, (void*)hook_MGCopyAnswer, (void**)&orig_MGCopyAnswer);
     }
 
-    // UIScreen и UIWindow хуки инициализируем всегда через %init,
-    // но isSpringBoard() внутри хуков защищает от ломки рабочего стола
     %init;
 }

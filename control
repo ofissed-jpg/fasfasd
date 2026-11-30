@@ -1,8 +1,8 @@
-Package: com.mimi.promaxui
-Name: ProMaxUI
-Version: 1.1.1
+Package: com.mimi.modelspoofer
+Name: ModelSpoofer
+Version: 1.0.0
 Architecture: iphoneos-arm64
-Description: Hides the bottom home bar and tunes status bar offsets for iPhone X on iOS 16 (rootless).
+Description: Spoof device model as iPhone 15 Pro Max system-wide (rootless).
 Maintainer: mimi
 Author: mimi
 Section: Tweaks
