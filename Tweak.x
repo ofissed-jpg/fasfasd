@@ -1,5 +1,4 @@
-// C:\Users\krasava\.gemini\antigravity\scratch\ProMaxUI\Tweak.x
-// ModelSpoofer — iPhone 15 Pro Max + iOS 17.4.1 system-wide
+// ModelSpoofer — iPhone 17 Pro Max + iOS 19.1 system-wide (v1.0.3)
 #import <UIKit/UIKit.h>
 #import <substrate.h>
 #import <sys/utsname.h>
@@ -49,18 +48,19 @@ typedef CFTypeRef (*MGFn)(CFStringRef);
 static MGFn orig_MG = NULL;
 static CFTypeRef hook_MG(CFStringRef key) {
     if (!key) return orig_MG(key);
-    // Модель
-    if (CFStringCompare(key, CFSTR("ProductType"), 0) == kCFCompareEqualTo ||
-        CFStringCompare(key, CFSTR("ArtworkDeviceProductDescription"), 0) == kCFCompareEqualTo)
+    // ProductType — идентификатор железа (iPhone18,2)
+    if (CFStringCompare(key, CFSTR("ProductType"), 0) == kCFCompareEqualTo)
         return CFStringCreateWithCString(kCFAllocatorDefault, kMachine, kCFStringEncodingUTF8);
-    // Маркетинговое название (Название модели в Настройках)
-    if (CFStringCompare(key, CFSTR("MarketingProductName"), 0) == kCFCompareEqualTo ||
+    // Маркетинговое название — ЭТО показывает Settings в "Название модели"
+    // ArtworkDeviceProductDescription — ключ который читает Settings.app
+    if (CFStringCompare(key, CFSTR("ArtworkDeviceProductDescription"), 0) == kCFCompareEqualTo ||
+        CFStringCompare(key, CFSTR("MarketingProductName"), 0) == kCFCompareEqualTo ||
         CFStringCompare(key, CFSTR("marketing-name"), 0) == kCFCompareEqualTo ||
+        CFStringCompare(key, CFSTR("DeviceClass"), 0) == kCFCompareEqualTo ||
         CFStringCompare(key, CFSTR("DeviceName"), 0) == kCFCompareEqualTo)
         return (CFTypeRef)CFBridgingRetain(kMarketName);
     // Номер модели
-    if (CFStringCompare(key, CFSTR("RegionalBehaviorNFC"), 0) != kCFCompareEqualTo &&
-        CFStringCompare(key, CFSTR("PartitionType"), 0) == kCFCompareEqualTo)
+    if (CFStringCompare(key, CFSTR("PartitionType"), 0) == kCFCompareEqualTo)
         return (CFTypeRef)CFBridgingRetain(kModelNum);
     // Версия iOS через MG
     if (CFStringCompare(key, CFSTR("ProductVersion"), 0) == kCFCompareEqualTo)
