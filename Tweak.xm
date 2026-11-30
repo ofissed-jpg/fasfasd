@@ -91,14 +91,6 @@ static id prefObject(NSDictionary *plist, NSString *key) {
     return gIsSettings ? (fromCF ?: fromFile) : (fromFile ?: fromCF);
 }
 
-static NSString *prefString_unused(NSString *key) {
-    CFPropertyListRef v = CFPreferencesCopyAppValue((__bridge CFStringRef)key, (__bridge CFStringRef)kDomain);
-    NSString *s = nil;
-    if (v && CFGetTypeID(v) == CFStringGetTypeID()) s = [(__bridge NSString *)v copy];
-    if (v) CFRelease(v);
-    return s;
-}
-
 static void loadPrefs(void) {
     @autoreleasepool {
         CFPreferencesAppSynchronize((__bridge CFStringRef)kDomain);
