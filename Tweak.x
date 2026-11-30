@@ -9,11 +9,11 @@
 #import <CoreFoundation/CoreFoundation.h>
 
 // =========== НАСТРОЙКИ ===========
-static const char *const kMachine      = "iPhone16,2";       // iPhone 15 Pro Max
-static NSString *const   kMarketName   = @"iPhone 15 Pro Max";
-static NSString *const   kModelNum     = @"MQAM3";           // iPhone 15 Pro Max номер модели
-static NSString *const   kFakeIOSVer   = @"17.4.1";
-static const char *const kFakeKernVer  = "Darwin Kernel Version 23.4.0";
+static const char *const kMachine      = "iPhone18,2";       // iPhone 17 Pro Max
+static NSString *const   kMarketName   = @"iPhone 17 Pro Max";
+static NSString *const   kModelNum     = @"MQAM3";
+static NSString *const   kFakeIOSVer   = @"19.1";
+static const char *const kFakeKernVer  = "Darwin Kernel Version 25.1.0";
 // =================================
 
 // --- sysctlbyname ---
@@ -38,7 +38,7 @@ static int hook_uname(struct utsname *u) {
     int r = orig_uname(u);
     if (r==0 && u) {
         strlcpy(u->machine, kMachine, sizeof(u->machine));
-        strlcpy(u->release, "23.4.0", sizeof(u->release));
+        strlcpy(u->release, "25.1.0", sizeof(u->release));
         strlcpy(u->version, kFakeKernVer, sizeof(u->version));
     }
     return r;
@@ -79,10 +79,10 @@ static CFTypeRef hook_MG(CFStringRef key) {
 // --- NSProcessInfo (для приложений которые используют его) ---
 %hook NSProcessInfo
 - (NSString *)operatingSystemVersionString {
-    return [NSString stringWithFormat:@"Version %@ (Build 21E237)", kFakeIOSVer];
+    return [NSString stringWithFormat:@"Version %@ (Build 23A344)", kFakeIOSVer];
 }
 - (NSOperatingSystemVersion)operatingSystemVersion {
-    NSOperatingSystemVersion v; v.majorVersion=17; v.minorVersion=4; v.patchVersion=1;
+    NSOperatingSystemVersion v; v.majorVersion=19; v.minorVersion=1; v.patchVersion=0;
     return v;
 }
 %end

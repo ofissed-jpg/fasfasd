@@ -1,6 +1,6 @@
 Package: com.mimi.modelspoofer
 Name: ModelSpoofer
-Version: 1.0.1
+Version: 1.0.2
 Architecture: iphoneos-arm64
 Description: Spoof device model as iPhone 15 Pro Max system-wide (rootless).
 Maintainer: mimi
