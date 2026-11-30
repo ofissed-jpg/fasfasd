@@ -1,0 +1,16 @@
+Package: com.mimi.modelspoofer
+Version: 1.0.5
+Architecture: iphoneos-arm64
+Maintainer: mimi
+Installed-Size: 152
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader
+Filename: debs/com.mimi.modelspoofer_1.0.5_iphoneos-arm64.deb
+Size: 10008
+MD5sum: 002ec05fa3536ac506b32890184ed0ac
+SHA1: aee5a9b766643ae25e9f29d43836ba1c08586481
+SHA256: 57b799a75643878aa4768752dbda277da0a7f67f4e96126248449eed9f441744
+Section: Tweaks
+Description: Spoof device model (rootless) with settings menu.
+Author: mimi
+Name: ModelSpoofer
+
