@@ -87,12 +87,12 @@ static int hook_uname(struct utsname *u) {
     return r;
 }
 
-static CFTypeRef (*orig_MG)(CFStringRef);
+static CFTypeRef (*orig_MG)(CFStringRef, void *, void *);
 static BOOL keyIs(CFStringRef k, CFStringRef s) { return CFStringCompare(k, s, 0) == kCFCompareEqualTo; }
-static CFTypeRef hook_MG(CFStringRef key) {
+static CFTypeRef hook_MG(CFStringRef key, void *a, void *b) {
     if (!orig_MG) return NULL;
     const char *mach = gMachine, *nm = gName, *ver = gVersion;
-    if (!key || !gEnabled || !mach) return orig_MG(key);
+    if (!key || !gEnabled || !mach) return orig_MG(key, a, b);
 
     // Название модели (Настройки -> Основные -> Об этом устройстве)
     if (nm && (keyIs(key, CFSTR("ArtworkDeviceProductDescription")) ||
@@ -105,7 +105,7 @@ static CFTypeRef hook_MG(CFStringRef key) {
         if (ver && keyIs(key, CFSTR("ProductVersion")))
             return CFStringCreateWithCString(kCFAllocatorDefault, ver, kCFStringEncodingUTF8);
     }
-    return orig_MG(key);
+    return orig_MG(key, a, b);
 }
 
 %hook UIDevice
@@ -142,10 +142,13 @@ static CFTypeRef hook_MG(CFStringRef key) {
     static int tok;
     notify_register_dispatch(kNotif, &tok, dispatch_get_main_queue(), ^(int t){ loadPrefs(); });
 
-    MSHookFunction((void *)sysctlbyname, (void *)hook_sctl, (void **)&orig_sctl);
-    MSHookFunction((void *)uname, (void *)hook_uname, (void **)&orig_uname);
+    if (!gIsSettings) {
+        MSHookFunction((void *)sysctlbyname, (void *)hook_sctl, (void **)&orig_sctl);
+        MSHookFunction((void *)uname, (void *)hook_uname, (void **)&orig_uname);
+    }
+    // ВАЖНО: хукаем MGCopyAnswerWithError, а не MGCopyAnswer (она слишком короткая для ElleKit -> краш)
     void *mg = dlopen("/usr/lib/libMobileGestalt.dylib", RTLD_NOW);
-    void *fn = mg ? dlsym(mg, "MGCopyAnswer") : NULL;
+    void *fn = mg ? dlsym(mg, "MGCopyAnswerWithError") : NULL;
     if (fn) MSHookFunction(fn, (void *)hook_MG, (void **)&orig_MG);
     %init;
 }
