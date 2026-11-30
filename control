@@ -2,8 +2,8 @@ Package: com.mimi.modelspoofer
 Name: ModelSpoofer
 Version: 1.0.4
 Architecture: iphoneos-arm64
-Description: Spoof device as iPhone 17 Pro Max system-wide (rootless).
+Description: Spoof device model (rootless) with settings menu.
 Maintainer: mimi
 Author: mimi
 Section: Tweaks
-Depends: mobilesubstrate (>= 0.9.5000)
+Depends: mobilesubstrate (>= 0.9.5000), preferenceloader
